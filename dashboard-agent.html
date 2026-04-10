@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>MedPure — AI Recruitment Platform</title>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#04050a;--s1:#080b12;--s2:#0d1118;--s3:#111620;--s4:#161d2a;--s5:#1c2535;
+  --b1:#1e2740;--b2:#243050;--b3:#2d3d60;
+  --text:#e2e8f8;--muted:#64748b;--muted2:#8899b8;
+  --teal:#00d4c8;--teal2:#00b8ae;--tglow:rgba(0,212,200,.18);--tdim:rgba(0,212,200,.1);
+  --violet:#7c5cfc;--vdim:rgba(124,92,252,.12);
+  --green:#10d98a;--gdim:rgba(16,217,138,.1);
+  --red:#f04060;--rdim:rgba(240,64,96,.1);
+  --amber:#f0a830;--adim:rgba(240,168,48,.1);
+  --blue:#38b8f8;--bdim:rgba(56,184,248,.1);
+  --pink:#f060c8;--pdim:rgba(240,96,200,.1);
+  --font:'Inter',sans-serif;--mono:'JetBrains Mono',monospace;
+  --r:12px;--r2:18px;--r3:24px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;background:var(--bg);}
+body{font-family:var(--font);color:var(--text);font-size:13px;}
+
+/* AGENT SELECTOR */
+#agentSelector{
+  position:fixed;inset:0;z-index:9999;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;
+}
+.sel-logo{display:flex;align-items:center;gap:14px;margin-bottom:10px;}
+.sel-logo img{height:44px;filter:brightness(1.1);}
+.sel-logo-fallback{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--teal),var(--violet));display:grid;place-items:center;font-size:20px;}
+.sel-tagline{font-size:13px;color:var(--muted);font-family:var(--mono);margin-bottom:48px;letter-spacing:.04em;}
+.sel-heading{font-size:28px;font-weight:700;text-align:center;margin-bottom:6px;letter-spacing:-.03em;}
+.sel-sub{font-size:14px;color:var(--muted2);text-align:center;margin-bottom:40px;}
+.agent-cards{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;max-width:900px;}
+.agent-sel-card{width:240px;padding:28px 22px;background:var(--s2);border:1px solid var(--b1);border-radius:var(--r2);cursor:pointer;transition:all .25s;text-align:center;position:relative;overflow:hidden;}
+.agent-sel-card::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .25s;background:radial-gradient(circle at 50% 0%,var(--color,var(--teal)) 0%,transparent 70%);}
+.agent-sel-card:hover{border-color:var(--color,var(--teal));transform:translateY(-4px);box-shadow:0 20px 60px rgba(0,0,0,.5);}
+.agent-sel-card:hover::before{opacity:.08;}
+.agent-sel-card .card-icon{font-size:36px;margin-bottom:14px;display:block;}
+.agent-sel-card .card-name{font-size:16px;font-weight:700;margin-bottom:6px;}
+.agent-sel-card .card-desc{font-size:12px;color:var(--muted);line-height:1.5;}
+.agent-sel-card .card-badge{display:inline-block;margin-top:14px;font-size:10px;padding:4px 10px;border-radius:99px;font-family:var(--mono);font-weight:600;background:var(--color-dim,var(--tdim));color:var(--color,var(--teal));border:1px solid var(--color,var(--teal));opacity:.7;}
+.agent-sel-card[data-type="screening"]{--color:var(--violet);--color-dim:var(--vdim);}
+.agent-sel-card[data-type="booking"]{--color:var(--teal);--color-dim:var(--tdim);}
+.agent-sel-card[data-type="custom"]{--color:var(--pink);--color-dim:var(--pdim);}
+
+/* MAIN DASHBOARD */
+#dashboard{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;height:100vh;background:var(--bg);}
+.header{display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:56px;background:var(--s1);border-bottom:1px solid var(--b1);flex-shrink:0;}
+.header-left{display:flex;align-items:center;gap:14px;}
+.header-logo{display:flex;align-items:center;gap:10px;cursor:pointer;text-decoration:none;}
+.header-logo img{height:30px;filter:brightness(1.1);}
+.header-logo-fb{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--teal),var(--violet));display:grid;place-items:center;font-size:14px;flex-shrink:0;}
+.header-brand{font-size:14px;font-weight:700;letter-spacing:-.02em;}
+.agent-mode-indicator{display:flex;align-items:center;gap:8px;background:var(--s3);border:1px solid var(--b1);border-radius:99px;padding:5px 12px;font-size:11px;font-family:var(--mono);}
+.mode-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.header-right{display:flex;align-items:center;gap:8px;}
+.live-pill{display:flex;align-items:center;gap:7px;background:var(--s3);border:1px solid var(--b1);border-radius:99px;padding:5px 12px;font-size:11px;color:var(--muted);font-family:var(--mono);}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);}
+.live-pill.active .live-dot{background:var(--teal);box-shadow:0 0 0 4px var(--tdim);animation:lpulse 2s infinite;}
+@keyframes lpulse{0%,100%{box-shadow:0 0 0 4px var(--tdim);}50%{box-shadow:0 0 0 7px rgba(0,212,200,.05);}}
+.body{display:grid;grid-template-columns:280px 1fr;flex:1;min-height:0;overflow:hidden;}
+.sidebar{background:var(--s1);border-right:1px solid var(--b1);display:flex;flex-direction:column;overflow:hidden;}
+.sb-scroll{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px;}
+.sb-scroll::-webkit-scrollbar{width:3px;}
+.sb-scroll::-webkit-scrollbar-thumb{background:var(--b2);border-radius:99px;}
+.panel{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);padding:12px;}
+.panel-hd{font-size:10px;color:var(--muted2);font-family:var(--mono);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.panel-hd-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+.fld{margin-bottom:8px;}
+.fld-lbl{font-size:10px;color:var(--muted);font-family:var(--mono);margin-bottom:4px;}
+input,textarea,select{width:100%;background:var(--s3);border:1px solid var(--b1);color:var(--text);padding:8px 10px;border-radius:8px;outline:none;font-size:11px;font-family:var(--mono);transition:border-color .2s,box-shadow .2s;}
+input:focus,textarea:focus,select:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--tdim);}
+select option{background:var(--s3);}
+textarea{resize:vertical;line-height:1.5;}
+.btn{border:1px solid var(--b2);background:var(--s3);color:var(--text);padding:8px 12px;border-radius:8px;cursor:pointer;font-size:11px;font-weight:600;font-family:var(--font);transition:all .18s;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+.btn:hover{border-color:var(--teal);color:var(--teal);}
+.btn-primary{background:linear-gradient(135deg,var(--violet),#5b3fd0);border-color:var(--violet);color:#fff;}
+.btn-primary:hover{box-shadow:0 4px 20px var(--vdim);border-color:var(--violet);color:#fff;}
+.btn-teal{background:linear-gradient(135deg,var(--teal2),#008a82);border-color:var(--teal2);color:#000;font-weight:700;}
+.btn-teal:hover{box-shadow:0 4px 20px var(--tglow);color:#000;}
+.btn-green{background:linear-gradient(135deg,#0ba870,var(--green));border-color:#0ba870;color:#fff;}
+.btn-green:hover{box-shadow:0 4px 20px var(--gdim);color:#fff;}
+.btn-red{background:linear-gradient(135deg,#c83050,var(--red));border-color:#c83050;color:#fff;}
+.btn-red:hover{box-shadow:0 4px 20px var(--rdim);color:#fff;}
+.btn-sm{padding:5px 9px;font-size:10px;}
+.btn-xs{padding:4px 7px;font-size:10px;}
+.brow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.status-ln{font-size:10px;color:var(--muted);font-family:var(--mono);margin-top:6px;line-height:1.5;}
+.status-ln.ok{color:var(--teal);}
+.status-ln.err{color:var(--red);}
+.stats-row{display:flex;gap:8px;padding:10px 18px;border-bottom:1px solid var(--b1);flex-shrink:0;overflow-x:auto;background:var(--s1);}
+.stat{background:var(--s2);border:1px solid var(--b1);border-radius:10px;padding:9px 14px;min-width:92px;flex-shrink:0;}
+.stat-k{font-size:9px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;}
+.stat-v{font-size:20px;font-weight:700;letter-spacing:-.03em;}
+.main-area{display:flex;flex-direction:column;overflow:hidden;flex:1;}
+.tab-bar{display:flex;gap:2px;padding:12px 18px 0;border-bottom:1px solid var(--b1);flex-shrink:0;background:var(--s1);}
+.tab{padding:7px 14px;border-radius:8px 8px 0 0;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted);border:1px solid transparent;border-bottom:none;position:relative;top:1px;transition:all .18s;}
+.tab.active{background:var(--s2);border-color:var(--b1);color:var(--text);}
+.tab-pane{display:none;flex:1;min-height:0;overflow:hidden;}
+.tab-pane.active{display:flex;flex-direction:column;}
+
+/* CALL TAB */
+.call-layout{display:grid;grid-template-columns:310px 1fr;gap:12px;padding:12px;flex:1;min-height:0;overflow:hidden;}
+.call-card{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r2);display:flex;flex-direction:column;align-items:center;padding:20px 16px;gap:10px;overflow-y:auto;}
+.call-card::-webkit-scrollbar{width:2px;}
+.orb-container{position:relative;margin:4px 0;}
+.orb-outer{width:130px;height:130px;border-radius:50%;border:1px solid rgba(0,212,200,.12);display:grid;place-items:center;transition:.3s ease;}
+.orb-outer.speaking{border-color:rgba(0,212,200,.4);box-shadow:0 0 0 8px rgba(0,212,200,.05),0 0 50px rgba(0,212,200,.15);}
+.orb-inner{width:108px;height:108px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#1af0e0,#7c3aed 58%,#08051a 100%);box-shadow:inset 0 0 30px rgba(0,0,0,.5),0 8px 40px rgba(0,212,200,.18);transition:.2s ease;}
+.orb-inner.speaking{transform:scale(1.06);}
+.orb-inner.booking-orb{background:radial-gradient(circle at 32% 28%,#00d4c8,#00b8ae 58%,#08051a 100%);}
+.call-timer{font-size:26px;font-weight:700;font-family:var(--mono);letter-spacing:.05em;}
+.call-agent-name{font-size:11px;color:var(--muted);font-family:var(--mono);}
+.sbars{display:flex;gap:3px;height:14px;align-items:flex-end;}
+.sbars span{width:4px;background:linear-gradient(180deg,var(--teal),var(--blue));border-radius:99px;height:3px;opacity:.2;transition:.15s ease;}
+.sbars.on span:nth-child(1){height:11px;opacity:1}
+.sbars.on span:nth-child(2){height:7px;opacity:.85}
+.sbars.on span:nth-child(3){height:14px;opacity:1}
+.sbars.on span:nth-child(4){height:9px;opacity:.85}
+.sbars.on span:nth-child(5){height:12px;opacity:1}
+.vol-wrap{width:100%;max-width:200px;height:5px;background:var(--s4);border-radius:99px;overflow:hidden;display:none;}
+.vol-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--teal),var(--blue));}
+.agent-pill{font-size:10px;padding:4px 10px;border-radius:99px;font-family:var(--mono);font-weight:600;}
+.agent-pill.screening{background:var(--vdim);color:var(--violet);border:1px solid rgba(124,92,252,.3);}
+.agent-pill.booking{background:var(--tdim);color:var(--teal);border:1px solid rgba(0,212,200,.3);}
+.agent-pill.custom{background:var(--pdim);color:var(--pink);border:1px solid rgba(240,96,200,.3);}
+.slots-panel{width:100%;background:var(--s3);border:1px solid rgba(0,212,200,.2);border-radius:10px;padding:12px;display:none;}
+.slots-panel.show{display:block;}
+.slots-panel-title{font-size:10px;color:var(--teal);font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;}
+.slot-item{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:7px;border:1px solid var(--b1);margin-bottom:4px;font-size:11px;font-family:var(--mono);background:var(--s2);transition:all .2s;}
+.slot-item:last-child{margin-bottom:0;}
+.slot-item.booked{background:rgba(0,212,200,.06);border-color:rgba(0,212,200,.3);}
+.slot-avail{font-size:9px;color:var(--green);font-weight:700;}
+.slot-booked-label{font-size:9px;color:var(--teal);font-weight:700;}
+.slot-candidate{font-size:9px;color:var(--muted2);font-family:var(--mono);}
+.booking-banner{display:none;width:100%;padding:10px;background:var(--gdim);border:1px solid rgba(16,217,138,.3);border-radius:8px;font-size:11px;color:var(--green);font-family:var(--mono);line-height:1.5;margin-top:6px;}
+.booking-banner.show{display:block;}
+.tx-card{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r2);display:flex;flex-direction:column;overflow:hidden;min-height:0;}
+.tx-hd{flex-shrink:0;padding:12px 16px;border-bottom:1px solid var(--b1);display:flex;align-items:center;justify-content:space-between;}
+.tx-hd-left .sup{font-size:9px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;}
+.tx-hd-left .title{font-size:14px;font-weight:700;margin-top:2px;}
+.tx-body{flex:1;min-height:0;overflow-y:auto;padding:14px 16px;}
+.tx-body::-webkit-scrollbar{width:3px;}
+.tx-body::-webkit-scrollbar-thumb{background:var(--b2);border-radius:99px;}
+.msg{margin-bottom:12px;display:flex;flex-direction:column;}
+.msg.agent{align-items:flex-start;}
+.msg.user{align-items:flex-end;}
+.msg-lbl{font-size:9px;color:var(--muted);margin-bottom:3px;font-family:var(--mono);font-weight:600;letter-spacing:.04em;}
+.bubble{max-width:78%;padding:10px 13px;border-radius:12px;line-height:1.55;font-size:13px;white-space:pre-wrap;}
+.msg.agent .bubble{background:var(--s3);border:1px solid var(--b2);}
+.msg.user .bubble{background:linear-gradient(135deg,#0b6b63,#0b9090);border:1px solid #0c8888;}
+.sys{text-align:center;font-size:10px;color:var(--muted);font-family:var(--mono);margin:8px 0;}
+.ts{color:#2d3d60;font-size:9px;margin-left:5px;}
+
+/* PROMPT TAB */
+.prompt-pane{flex:1;min-height:0;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;}
+.prompt-section{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r2);padding:18px;}
+.prompt-sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.prompt-sec-title{font-size:15px;font-weight:700;}
+.prompt-sec-sub{font-size:11px;color:var(--muted);margin-top:3px;font-family:var(--mono);}
+.prompt-status{font-size:10px;font-family:var(--mono);padding:3px 9px;border-radius:99px;}
+.prompt-status.custom{background:var(--tdim);color:var(--teal);border:1px solid rgba(0,212,200,.3);}
+.prompt-status.default{background:var(--s4);color:var(--muted);border:1px solid var(--b1);}
+.prompt-textarea{width:100%;background:var(--s3);border:1px solid var(--b1);color:var(--text);padding:12px;border-radius:10px;font-size:12px;font-family:var(--mono);line-height:1.6;resize:vertical;min-height:220px;outline:none;transition:border-color .2s;}
+.prompt-textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--tdim);}
+.prompt-actions{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap;}
+.prompt-hint{font-size:10px;color:var(--muted);font-family:var(--mono);line-height:1.5;padding:10px;background:var(--s3);border:1px solid var(--b1);border-radius:8px;}
+.prompt-hint code{color:var(--teal);background:rgba(0,212,200,.08);padding:1px 5px;border-radius:4px;font-family:var(--mono);}
+.sync-indicator{font-size:10px;font-family:var(--mono);color:var(--muted);}
+.sync-indicator.syncing{color:var(--amber);}
+.sync-indicator.synced{color:var(--green);}
+.sync-indicator.error{color:var(--red);}
+
+/* BOOKINGS TAB */
+.bookings-pane{flex:1;min-height:0;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;}
+.bk-hd{display:flex;align-items:center;justify-content:space-between;}
+.bk-title{font-size:18px;font-weight:700;}
+.bk-sub{font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:3px;}
+.cal-section{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r2);padding:16px;}
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.cal-title{font-size:14px;font-weight:700;}
+.cal-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+.cal-day{background:var(--s3);border:1px solid var(--b1);border-radius:10px;overflow:hidden;}
+.cal-day-header{padding:8px 10px;font-size:10px;color:var(--muted2);font-family:var(--mono);text-align:center;border-bottom:1px solid var(--b1);background:var(--s4);}
+.cal-day-date{font-size:12px;font-weight:700;color:var(--text);}
+.cal-slots{padding:6px;}
+.cal-slot{padding:6px 8px;border-radius:6px;margin-bottom:4px;font-size:10px;font-family:var(--mono);cursor:default;transition:all .18s;}
+.cal-slot:last-child{margin-bottom:0;}
+.cal-slot.available{background:rgba(16,217,138,.06);border:1px solid rgba(16,217,138,.2);color:var(--green);}
+.cal-slot.booked{background:rgba(0,212,200,.08);border:1px solid rgba(0,212,200,.3);color:var(--teal);}
+.cal-slot.available:hover{background:rgba(16,217,138,.12);}
+.cal-slot-time{font-weight:600;}
+.cal-slot-name{font-size:9px;opacity:.8;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cal-link{font-size:9px;color:var(--blue);text-decoration:none;display:block;margin-top:2px;}
+.cal-link:hover{color:var(--teal);}
+.gcal-panel{background:var(--s3);border:1px solid rgba(56,184,248,.2);border-radius:10px;padding:12px;margin-bottom:12px;}
+.gcal-panel-title{font-size:10px;color:var(--blue);font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.gcal-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;}
+.gcal-input{flex:1;min-width:160px;}
+.bk-tbl-wrap{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r2);overflow:hidden;}
+.bk-tbl{width:100%;border-collapse:collapse;}
+.bk-tbl th{text-align:left;font-size:10px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:10px 14px;border-bottom:1px solid var(--b1);background:var(--s3);}
+.bk-tbl td{font-size:11px;padding:11px 14px;border-bottom:1px solid var(--b1);font-family:var(--mono);vertical-align:middle;}
+.bk-tbl tr:last-child td{border-bottom:none;}
+.bk-tbl tr:hover td{background:var(--s3);}
+.bk-status{font-size:9px;padding:3px 8px;border-radius:99px;font-weight:700;font-family:var(--mono);}
+.bk-status.confirmed{background:var(--gdim);color:var(--green);border:1px solid rgba(16,217,138,.3);}
+.bk-cal-link{color:var(--blue);text-decoration:none;font-size:10px;}
+.bk-cal-link:hover{color:var(--teal);}
+
+/* RECORDINGS */
+.rec-pane{flex:1;min-height:0;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;}
+.rec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;}
+.rec-card{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);padding:14px;}
+.rec-card-hd{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.rec-card-name{font-size:12px;font-weight:700;}
+.rec-card-meta{font-size:10px;color:var(--muted);font-family:var(--mono);margin-bottom:8px;}
+.rec-type-badge{font-size:9px;padding:2px 7px;border-radius:99px;font-family:var(--mono);font-weight:700;}
+.rec-type-badge.screening{background:var(--vdim);color:var(--violet);border:1px solid rgba(124,92,252,.3);}
+.rec-type-badge.booking{background:var(--tdim);color:var(--teal);border:1px solid rgba(0,212,200,.3);}
+.rec-type-badge.custom{background:var(--pdim);color:var(--pink);border:1px solid rgba(240,96,200,.3);}
+.rec-audio{width:100%;height:26px;margin-bottom:6px;}
+.rec-btns{display:flex;gap:5px;flex-wrap:wrap;}
+.rec-btn{background:var(--s3);border:1px solid var(--b1);color:var(--muted2);font-size:9px;padding:4px 8px;border-radius:6px;cursor:pointer;font-family:var(--mono);transition:all .15s;}
+.rec-btn:hover{border-color:var(--teal);color:var(--teal);}
+
+/* HISTORY */
+.hist-list{display:flex;flex-direction:column;gap:5px;max-height:140px;overflow-y:auto;}
+.hist-item{background:var(--s3);border:1px solid var(--b1);border-radius:8px;padding:8px 10px;}
+.hist-name{font-size:11px;font-weight:600;}
+.hist-meta{font-size:10px;color:var(--muted);font-family:var(--mono);margin-top:2px;}
+.pill{font-size:9px;padding:2px 7px;border-radius:99px;font-weight:700;font-family:var(--mono);}
+.pill.live{background:var(--tdim);color:var(--teal);border:1px solid rgba(0,212,200,.25);}
+.pill.done{background:var(--gdim);color:var(--green);border:1px solid rgba(16,217,138,.25);}
+
+/* PROGRESS WIDGET */
+#progressWidget{position:fixed;bottom:18px;right:18px;z-index:9998;width:272px;font-family:var(--mono);display:none;}
+#progressDrop{position:absolute;bottom:calc(100% + 7px);right:0;width:272px;background:var(--s1);border:1px solid var(--b2);border-radius:14px;box-shadow:0 -8px 40px rgba(0,0,0,.7);overflow:hidden;display:none;animation:dropin .2s ease;}
+#progressDrop.show{display:block;}
+@keyframes dropin{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.pd-hd{padding:10px 13px;background:var(--s2);border-bottom:1px solid var(--b1);display:flex;justify-content:space-between;align-items:center;}
+.pd-hd-title{font-size:10px;color:var(--muted2);text-transform:uppercase;letter-spacing:.08em;}
+.pd-hd-count{font-size:11px;color:var(--teal);font-weight:700;}
+.pd-body{padding:8px 9px;max-height:330px;overflow-y:auto;}
+.chk{display:flex;align-items:flex-start;gap:8px;padding:7px 8px;border-radius:8px;border:1px solid transparent;margin-bottom:3px;cursor:pointer;background:var(--s2);transition:all .22s;user-select:none;}
+.chk:hover{background:var(--s3);}
+.chk.done{background:rgba(0,212,200,.06);border-color:rgba(0,212,200,.18);}
+.chk-box{width:17px;height:17px;border-radius:5px;border:2px solid var(--b2);flex-shrink:0;margin-top:1px;display:grid;place-items:center;font-size:10px;font-weight:700;transition:all .2s;}
+.chk.done .chk-box{background:var(--teal);border-color:var(--teal);color:#000;box-shadow:0 0 8px var(--tglow);}
+.chk-info{flex:1;}
+.chk-num{font-size:9px;color:var(--muted);}
+.chk-lbl{font-size:11px;color:var(--muted2);line-height:1.3;transition:color .22s;}
+.chk.done .chk-lbl{color:var(--text);}
+.pd-footer{padding:8px 13px;border-top:1px solid var(--b1);display:flex;justify-content:space-between;align-items:center;}
+.pd-reset{font-size:10px;color:var(--muted);cursor:pointer;transition:color .15s;}
+.pd-reset:hover{color:var(--red);}
+#progressTrigger{display:flex;align-items:center;justify-content:space-between;background:var(--s2);border:1px solid var(--b2);border-radius:11px;padding:10px 14px;cursor:pointer;transition:all .2s;box-shadow:0 8px 30px rgba(0,0,0,.5);user-select:none;}
+#progressTrigger:hover{border-color:var(--teal);}
+.pt-l{display:flex;align-items:center;gap:8px;}
+.pt-ic{font-size:13px;}
+.pt-lbl{font-size:11px;font-weight:600;}
+.pt-cnt{font-size:11px;color:var(--teal);font-weight:700;background:var(--tdim);padding:3px 9px;border-radius:99px;border:1px solid rgba(0,212,200,.3);}
+.pt-arr{font-size:10px;color:var(--muted);transition:transform .22s;}
+#progressTrigger.open .pt-arr{transform:rotate(180deg);}
+.pt-pbar{height:3px;background:var(--s3);border-radius:0 0 11px 11px;overflow:hidden;}
+.pt-pfill{height:100%;background:linear-gradient(90deg,var(--teal),var(--blue));transition:width .4s ease;width:0%;}
+
+/* MODAL */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:20px;z-index:99999;backdrop-filter:blur(8px);}
+.modal.open{display:flex;}
+.modal-box{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:var(--s1);border:1px solid var(--b2);border-radius:var(--r3);padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.7);}
+.modal-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--b1);}
+.modal-title{font-size:17px;font-weight:700;}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.mfull{grid-column:1/-1;}
+
+/* TOAST */
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--teal);color:#000;padding:10px 18px;border-radius:9px;font-size:11px;font-weight:700;font-family:var(--mono);z-index:999999;box-shadow:0 4px 24px rgba(0,212,200,.4);transition:opacity .3s;pointer-events:none;}
+.switch-agent-btn{display:flex;align-items:center;gap:6px;background:var(--s3);border:1px solid var(--b2);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:11px;font-family:var(--mono);color:var(--muted2);transition:all .18s;}
+.switch-agent-btn:hover{border-color:var(--teal);color:var(--teal);}
+.unlock-note{display:none;font-size:10px;color:var(--amber);background:var(--adim);border:1px solid rgba(240,168,48,.2);border-radius:8px;padding:9px;width:100%;text-align:center;font-family:var(--mono);}
+.hidden{display:none!important;}
+</style>
+</head>
+<body>
+
+<!-- AGENT SELECTOR -->
+<div id="agentSelector">
+  <div class="sel-logo">
+    <img src="https://www.medpure.co.uk/wp-content/uploads/2023/04/medpure-logo.png"
+      onerror="this.style.display='none';document.getElementById('logoFb').style.display='grid'" alt="MedPure"/>
+    <div id="logoFb" class="sel-logo-fallback" style="display:none">🏥</div>
+  </div>
+  <div class="sel-tagline">AI Recruitment Platform — medpure.co.uk</div>
+  <div class="sel-heading">Choose Your Agent</div>
+  <div class="sel-sub">Each agent has its own identity, dashboard, and recordings.</div>
+  <div class="agent-cards">
+    <div class="agent-sel-card" data-type="screening" onclick="selectAgent('screening')">
+      <span class="card-icon">📋</span>
+      <div class="card-name">Screening Agent</div>
+      <div class="card-desc">Alex conducts initial candidate screening — asks 8 qualification questions one by one and saves transcripts.</div>
+      <span class="card-badge">ALEX · QUALIFICATION</span>
+    </div>
+    <div class="agent-sel-card" data-type="booking" onclick="selectAgent('booking')">
+      <span class="card-icon">📅</span>
+      <div class="card-name">Booking Agent</div>
+      <div class="card-desc">Sarah confirms interview slots, handles rebuttals, and logs bookings to Google Sheets and Calendar.</div>
+      <span class="card-badge">SARAH · INTERVIEW BOOKING</span>
+    </div>
+    <div class="agent-sel-card" data-type="custom" onclick="selectAgent('custom')">
+      <span class="card-icon">✨</span>
+      <div class="card-name">Custom Agent</div>
+      <div class="card-desc">Build your own AI agent with a fully custom system prompt — any name, role, and purpose.</div>
+      <span class="card-badge">CUSTOM · ANY PURPOSE</span>
+    </div>
+  </div>
+</div>
+
+<!-- SCREENING PROGRESS WIDGET -->
+<div id="progressWidget">
+  <div id="progressDrop">
+    <div class="pd-hd">
+      <span class="pd-hd-title">Screening Checklist</span>
+      <span class="pd-hd-count" id="pdCount">0 / 8</span>
+    </div>
+    <div class="pd-body" id="pdBody"></div>
+    <div class="pd-footer">
+      <span class="pd-reset" onclick="resetChecklist()">↺ Reset</span>
+      <span style="font-size:9px;color:var(--muted)">Click to toggle</span>
+    </div>
+  </div>
+  <div class="pt-pbar"><div class="pt-pfill" id="ptFill"></div></div>
+  <div id="progressTrigger" onclick="toggleProgress()">
+    <div class="pt-l"><span class="pt-ic">📋</span><span class="pt-lbl">Screening Progress</span></div>
+    <div style="display:flex;align-items:center;gap:7px">
+      <span class="pt-cnt" id="ptCnt">0/8</span><span class="pt-arr">▲</span>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN DASHBOARD -->
+<div id="dashboard">
+  <div class="header">
+    <div class="header-left">
+      <a class="header-logo" href="#" onclick="goToSelector();return false;">
+        <img src="https://www.medpure.co.uk/wp-content/uploads/2023/04/medpure-logo.png"
+          onerror="this.style.display='none';document.getElementById('hLogoFb').style.display='grid'"
+          alt="MedPure" style="height:30px;"/>
+        <div id="hLogoFb" class="header-logo-fb" style="display:none">🏥</div>
+        <span class="header-brand">MedPure</span>
+      </a>
+      <div class="agent-mode-indicator">
+        <div class="mode-dot" id="modeDot" style="background:var(--violet)"></div>
+        <span id="modeLabel">Screening Agent — Alex</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="live-pill" id="livePill"><div class="live-dot"></div><span id="liveText">Idle</span></div>
+      <button class="btn btn-sm" onclick="exportJSON()">↓ Export</button>
+      <button class="switch-agent-btn" onclick="goToSelector()">⇄ Switch Agent</button>
+    </div>
+  </div>
+
+  <div class="body">
+    <aside class="sidebar">
+      <div class="sb-scroll">
+        <div class="panel">
+          <div class="panel-hd"><div class="panel-hd-dot" style="background:var(--teal)"></div>Connection</div>
+          <div class="fld"><div class="fld-lbl">LiveKit URL</div><input id="cfgUrl" value="wss://agent.grantmanpower.com"/></div>
+          <div class="fld"><div class="fld-lbl">API Key</div><input id="cfgKey" value="devkey"/></div>
+          <div class="fld"><div class="fld-lbl">API Secret</div><input id="cfgSecret" value="supersecretkey12345678901234567890"/></div>
+          <div class="fld"><div class="fld-lbl">Room Name</div><input id="cfgRoom" value="medpure-room"/></div>
+          <div class="fld"><div class="fld-lbl">Token</div><input id="tokenInput" placeholder="Generate or paste token"/></div>
+          <div class="brow">
+            <button class="btn" onclick="generateToken()">⚡ Generate Token</button>
+            <button class="btn btn-sm" onclick="openModal('settingsModal')">⚙</button>
+          </div>
+          <div id="statusMsg" class="status-ln">Ready.</div>
+        </div>
+
+        <!-- BOOKING CONFIG PANEL — only shown for booking agent -->
+        <div class="panel" id="bookingConfigPanel" style="display:none">
+          <div class="panel-hd"><div class="panel-hd-dot" style="background:var(--teal)"></div>Booking Config</div>
+          <div class="fld"><div class="fld-lbl">Candidate Name</div><input id="bcName" value="James"/></div>
+          <div class="fld"><div class="fld-lbl">Position</div><input id="bcPosition" value="Nursing"/></div>
+          <div class="fld"><div class="fld-lbl">Slot Duration (min)</div><input id="bcDuration" type="number" value="30"/></div>
+          <div style="background:var(--s3);border:1px solid rgba(56,184,248,.2);border-radius:8px;padding:8px;margin-bottom:8px;">
+            <div class="fld-lbl" style="color:var(--blue);margin-bottom:6px;">📊 Google Sheet (optional)</div>
+            <div class="fld"><div class="fld-lbl">Sheet ID</div><input id="bcSheetId" placeholder="Sheet ID from URL"/></div>
+            <div class="fld"><div class="fld-lbl">Tab Name</div><input id="bcSheetTab" value="Bookings"/></div>
+          </div>
+          <div style="background:var(--s3);border:1px solid rgba(0,212,200,.2);border-radius:8px;padding:8px;margin-bottom:8px;">
+            <div class="fld-lbl" style="color:var(--teal);margin-bottom:6px;">📅 Google Calendar (optional)</div>
+            <div class="fld"><div class="fld-lbl">Calendar ID</div><input id="bcCalId" placeholder="primary or email@gmail.com"/></div>
+            <button class="btn btn-sm btn-teal" style="width:100%;justify-content:center;" onclick="openGoogleCalendar()">🔗 Open Google Calendar</button>
+          </div>
+          <div class="brow">
+            <button class="btn btn-sm btn-teal" onclick="refreshBookingSlots()">↻ Refresh Slots</button>
+            <button class="btn btn-sm" onclick="loadDemoData()">📋 Demo Data</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hd"><div class="panel-hd-dot" style="background:var(--violet)"></div>Prompt Sync</div>
+          <div class="fld"><div class="fld-lbl">Backend URL</div><input id="syncUrl" value="http://localhost:8765"/></div>
+          <div class="brow">
+            <button class="btn btn-sm" onclick="testSyncConnection()">Test</button>
+            <button class="btn btn-sm" onclick="loadPromptsFromServer()">Load</button>
+          </div>
+          <div id="syncStatus" class="status-ln">Not connected.</div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hd"><div class="panel-hd-dot" style="background:var(--green)"></div>Recent Calls</div>
+          <div id="histList" class="hist-list"><div style="font-size:10px;color:var(--muted)">No calls yet.</div></div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <div class="stats-row">
+        <div class="stat"><div class="stat-k">Total Calls</div><div id="sTot" class="stat-v">0</div></div>
+        <div class="stat"><div class="stat-k">Completed</div><div id="sComp" class="stat-v">0</div></div>
+        <div class="stat"><div class="stat-k">Active</div><div id="sAct" class="stat-v">0</div></div>
+        <div class="stat" id="bookingStat" style="display:none"><div class="stat-k">Bookings</div><div id="sBook" class="stat-v">0</div></div>
+        <div class="stat"><div class="stat-k">Last Duration</div><div id="sDur" class="stat-v">00:00</div></div>
+      </div>
+
+      <div class="tab-bar">
+        <div class="tab active" id="tab-call" onclick="switchTab('call',this)">📞 Call</div>
+        <div class="tab" id="tab-prompt" onclick="switchTab('prompt',this)">✏️ System Prompt</div>
+        <div class="tab hidden" id="tab-bookings" onclick="switchTab('bookings',this)">📅 Bookings & Calendar</div>
+        <div class="tab" id="tab-recordings" onclick="switchTab('recordings',this)">🎙 Recordings</div>
+      </div>
+
+      <!-- CALL TAB -->
+      <div class="tab-pane active" id="pane-call">
+        <div class="call-layout">
+          <div style="display:flex;flex-direction:column;gap:10px;overflow-y:auto;">
+            <div class="call-card">
+              <span class="agent-pill screening" id="agentPill">📋 Screening — Alex</span>
+              <div class="orb-container">
+                <div class="orb-outer" id="orbOuter">
+                  <div class="orb-inner" id="orb"></div>
+                </div>
+              </div>
+              <div class="call-timer" id="callTimer">00:00</div>
+              <div class="call-agent-name" id="callAgentName">Alex · Screening Agent</div>
+              <div class="sbars" id="sbars"><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="vol-wrap" id="volWrap"><div class="vol-fill" id="volFill"></div></div>
+              <div class="unlock-note" id="unlockNote">Autoplay blocked —
+                <button class="btn btn-sm" style="margin-top:6px" onclick="unlockAudio()">Unlock Audio</button>
+              </div>
+              <div class="brow">
+                <button id="callBtn" class="btn btn-green" onclick="startCall()">▶ Start Call</button>
+                <button id="endBtn" class="btn btn-red hidden" onclick="endCall()">■ End Call</button>
+              </div>
+              <!-- Booking slots — only shown for booking agent -->
+              <div class="slots-panel" id="slotsPanel">
+                <div class="slots-panel-title">📅 Available Interview Slots</div>
+                <div id="slotsList"></div>
+                <div class="booking-banner" id="bookingBanner"></div>
+              </div>
+              <div id="audioContainer" class="hidden"></div>
+            </div>
+          </div>
+
+          <div class="tx-card">
+            <div class="tx-hd">
+              <div class="tx-hd-left">
+                <div class="sup">Live Transcript</div>
+                <div class="title" id="txTitle">Screening — Alex & Candidate</div>
+              </div>
+              <button class="btn btn-xs" onclick="clearTx()">Clear</button>
+            </div>
+            <div class="tx-body" id="txBody"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROMPT TAB -->
+      <div class="tab-pane" id="pane-prompt">
+        <div class="prompt-pane">
+          <div class="prompt-section">
+            <div class="prompt-sec-hd">
+              <div>
+                <div class="prompt-sec-title" id="promptSecTitle">Screening Agent — System Prompt</div>
+                <div class="prompt-sec-sub">Hardcoded prompts are used by default. Save to override with a custom prompt.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="prompt-status default" id="promptStatus">Hardcoded Default</span>
+                <span class="sync-indicator" id="syncIndicator">● Not synced</span>
+              </div>
+            </div>
+            <textarea class="prompt-textarea" id="promptTextarea" placeholder="Loading default prompt..." rows="14"></textarea>
+            <div class="prompt-actions">
+              <button class="btn btn-primary" onclick="savePrompt()">💾 Save & Sync to Agent</button>
+              <button class="btn btn-sm" onclick="resetPromptToDefault()">↩ Reset to Hardcoded Default</button>
+              <button class="btn btn-sm" onclick="copyPrompt()">⎘ Copy</button>
+            </div>
+          </div>
+          <div class="prompt-hint">
+            <strong>Agent Identity:</strong> Each agent has a hardcoded identity guardrail + prompt.<br><br>
+            Run screening agent: <code>python agent_fixed.py</code><br>
+            Run booking agent: <code>AGENT_TYPE=booking python agent_fixed.py</code>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOOKINGS & CALENDAR TAB — only visible for booking agent -->
+      <div class="tab-pane" id="pane-bookings">
+        <div class="bookings-pane">
+          <div class="bk-hd">
+            <div>
+              <div class="bk-title">Bookings & Calendar</div>
+              <div class="bk-sub">Auto-logged when Sarah confirms a slot with "booking confirmed"</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-sm" onclick="loadDemoData()">📋 Demo Data</button>
+              <button class="btn btn-sm" onclick="exportBookings()">↓ Export CSV</button>
+              <button class="btn btn-sm" onclick="openGoogleCalendar()">🔗 Google Calendar</button>
+            </div>
+          </div>
+          <div class="gcal-panel">
+            <div class="gcal-panel-title">📅 Google Calendar Integration</div>
+            <div class="gcal-row">
+              <div class="gcal-input">
+                <div class="fld-lbl">Calendar ID</div>
+                <input id="calIdInput" placeholder="primary or your-email@gmail.com" oninput="document.getElementById('bcCalId').value=this.value"/>
+              </div>
+              <button class="btn btn-sm btn-teal" onclick="openGoogleCalendar()">Open Calendar</button>
+            </div>
+          </div>
+          <div class="cal-section">
+            <div class="cal-header">
+              <div class="cal-title">📅 Weekly Slot View
+                <span style="font-size:11px;color:var(--muted);font-weight:400;margin-left:8px;font-family:var(--mono)" id="calWeekLabel"></span>
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-xs" onclick="prevWeek()">← Prev</button>
+                <button class="btn btn-xs" onclick="nextWeek()">Next →</button>
+                <button class="btn btn-xs btn-teal" onclick="todayWeek()">Today</button>
+              </div>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+          </div>
+          <div class="bk-tbl-wrap">
+            <table class="bk-tbl">
+              <thead><tr><th>Candidate</th><th>Slot</th><th>Role</th><th>Logged At</th><th>Calendar</th><th>Status</th></tr></thead>
+              <tbody id="bkBody"><tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px">No bookings yet.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- RECORDINGS TAB -->
+      <div class="tab-pane" id="pane-recordings">
+        <div class="rec-pane">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+            <div>
+              <div style="font-size:18px;font-weight:700;">Recordings</div>
+              <div style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:2px" id="recAgentFilter">Loading...</div>
+            </div>
+            <button class="btn btn-sm" onclick="renderRecGrid()">↻ Refresh</button>
+          </div>
+          <div class="rec-grid" id="recGrid"><div style="color:var(--muted);font-size:11px">No recordings yet.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settingsModal" class="modal">
+  <div class="modal-box" style="max-width:480px">
+    <div class="modal-hd">
+      <div class="modal-title">⚙ Connection Settings</div>
+      <button class="btn btn-sm" onclick="closeModal('settingsModal')">✕</button>
+    </div>
+    <div class="mgrid">
+      <div class="mfull"><div class="fld-lbl">LiveKit URL</div><input id="mUrl"/></div>
+      <div><div class="fld-lbl">API Key</div><input id="mKey"/></div>
+      <div><div class="fld-lbl">API Secret</div><input id="mSecret"/></div>
+      <div class="mfull"><div class="fld-lbl">Room</div><input id="mRoom"/></div>
+    </div>
+    <div class="brow" style="justify-content:flex-end;margin-top:14px">
+      <button class="btn" onclick="closeModal('settingsModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════
+   STATE
+═══════════════════════════════════ */
+var currentAgent = null;
+var room = null, timerInt = null, callStart = null;
+var totalCalls = 0, completedCalls = 0, lastDur = null;
+var txData = [], progressOpen = false;
+var checkState = Array(8).fill(false);
+var bookings = JSON.parse(localStorage.getItem('mp_bookings') || '[]');
+var volumeFrame = null, pendingAudio = [];
+var curHistEl = null;
+var sharedCtx = null, mixedDest = null;
+var mRec = null, mChunks = [];
+var uRec = null, uChunks = [], uSrc = null;
+var aRec = null, aChunks = [], aSrc = null;
+var recMeta = null;
+var PROMPT_SYNC_URL = 'http://localhost:8765';
+var calWeekOffset = 0;
+var generatedSlots = [];
+
+/* Default prompts — shown in textarea when no server prompt exists */
+var DEFAULT_PROMPTS = {
+  screening: [
+    'You are Alex, a friendly and professional AI recruitment screening assistant for MedPure.',
+    'YOUR NAME IS ALEX. You are NOT Sarah. Your ONLY job is to ask screening questions.',
+    '',
+    'Ask these 8 questions ONE AT A TIME, wait for the full answer before moving on:',
+    '1. How many years of UK healthcare experience do you have?',
+    '2. Do you hold a valid, up-to-date NMC registration?',
+    '3. Are you fully eligible to work in the UK?',
+    '4. Do you have an enhanced DBS check under 3 years old (or willing to apply)?',
+    '5. Are you comfortable working flexible shifts — days, nights, and weekends?',
+    '6. Which UK locations are you available to work in?',
+    '7. Do you hold mandatory training certs (Manual Handling, BLS, Infection Control)?',
+    '8. When are you available to start?',
+    '',
+    'After all 8 questions: "Thank you so much — a consultant will be in touch within 1-2 business days.',
+    'Reach us at info@medpure.co.uk or 01908 375 468. Goodbye!"'
+  ].join('\n'),
+
+  booking: [
+    'You are Sarah, an interview booking coordinator at MedPure.',
+    'YOUR NAME IS SARAH. You are NOT Alex. NEVER ask screening questions.',
+    'Your ONLY job: book an interview slot for a candidate who has ALREADY passed screening.',
+    '',
+    'FLOW:',
+    '1. Greet warmly — confirm name, introduce as Sarah, share good news they passed screening.',
+    '2. Offer 2-3 slots: "I have Option 1, Option 2, or Option 3 — which works best?"',
+    '3. Handle rebuttals warmly — try alternatives, offer callback if needed.',
+    '4. On confirm: say "booking confirmed for [DAY and TIME]" — MUST include "booking confirmed".',
+    '5. Close warmly. Mention confirmation email. Give contact details.',
+    '',
+    'The system detects "booking confirmed" in your speech to log the appointment automatically.'
+  ].join('\n'),
+
+  custom: 'You are a helpful, warm, professional AI assistant for MedPure recruitment agency.\nGreet the person warmly and assist them with whatever they need.'
+};
+
+/* ═══════════════════════════════════
+   AGENT SELECTOR
+═══════════════════════════════════ */
+function selectAgent(type) {
+  currentAgent = type;
+  document.getElementById('agentSelector').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'flex';
+  applyAgentTheme(type);
+  buildChecklist();
+  renderRecGrid();
+  renderBookingsTable();
+  renderCalendar();
+  loadPromptsFromServer();
+}
+
+function goToSelector() {
+  if (room) { alert('End the current call first.'); return; }
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('agentSelector').style.display = 'flex';
+  currentAgent = null;
+}
+
+/* ═══════════════════════════════════
+   APPLY AGENT THEME
+═══════════════════════════════════ */
+function applyAgentTheme(type) {
+  var dot          = document.getElementById('modeDot');
+  var label        = document.getElementById('modeLabel');
+  var pill         = document.getElementById('agentPill');
+  var txTitle      = document.getElementById('txTitle');
+  var agentName    = document.getElementById('callAgentName');
+  var promptTitle  = document.getElementById('promptSecTitle');
+  var bookPanel    = document.getElementById('bookingConfigPanel');
+  var bookStat     = document.getElementById('bookingStat');
+  var tabBook      = document.getElementById('tab-bookings');
+  var slotsPanel   = document.getElementById('slotsPanel');
+  var progWidget   = document.getElementById('progressWidget');
+  var orb          = document.getElementById('orb');
+  var recFilter    = document.getElementById('recAgentFilter');
+
+  if (type === 'screening') {
+    dot.style.background = 'var(--violet)';
+    label.textContent = 'Screening Agent — Alex';
+    pill.className = 'agent-pill screening';
+    pill.textContent = '📋 Screening — Alex';
+    txTitle.textContent = 'Screening — Alex & Candidate';
+    agentName.textContent = 'Alex · Screening Agent';
+    promptTitle.textContent = 'Screening Agent — System Prompt';
+    bookPanel.style.display = 'none';
+    bookStat.style.display = 'none';
+    tabBook.classList.add('hidden');
+    slotsPanel.classList.remove('show');
+    progWidget.style.display = 'block';
+    orb.classList.remove('booking-orb');
+    recFilter.textContent = 'Showing: Screening agent recordings only';
+
+  } else if (type === 'booking') {
+    dot.style.background = 'var(--teal)';
+    label.textContent = 'Booking Agent — Sarah';
+    pill.className = 'agent-pill booking';
+    pill.textContent = '📅 Booking — Sarah';
+    txTitle.textContent = 'Booking — Sarah & Candidate';
+    agentName.textContent = 'Sarah · Booking Agent';
+    promptTitle.textContent = 'Booking Agent — System Prompt';
+    bookPanel.style.display = 'block';
+    bookStat.style.display = 'block';
+    tabBook.classList.remove('hidden');
+    slotsPanel.classList.add('show');
+    progWidget.style.display = 'none';
+    orb.classList.add('booking-orb');
+    recFilter.textContent = 'Showing: Booking agent recordings only';
+    refreshBookingSlots();
+    document.getElementById('sBook').textContent =
+      bookings.filter(function(b){ return b.status === 'confirmed'; }).length;
+
+  } else {
+    dot.style.background = 'var(--pink)';
+    label.textContent = 'Custom Agent';
+    pill.className = 'agent-pill custom';
+    pill.textContent = '✨ Custom Agent';
+    txTitle.textContent = 'Custom Agent & Candidate';
+    agentName.textContent = 'Custom AI Agent';
+    promptTitle.textContent = 'Custom Agent — System Prompt';
+    bookPanel.style.display = 'none';
+    bookStat.style.display = 'none';
+    tabBook.classList.add('hidden');
+    slotsPanel.classList.remove('show');
+    progWidget.style.display = 'none';
+    orb.classList.remove('booking-orb');
+    recFilter.textContent = 'Showing: Custom agent recordings only';
+  }
+}
+
+/* ═══════════════════════════════════
+   DEMO DATA
+═══════════════════════════════════ */
+function loadDemoData() {
+  var demos = [
+    {id:'demo1',candidate:'James Wilson',slot:'Monday 07 April at 09:00 AM - 09:30 UK time',role:'Nursing',status:'confirmed',createdAt:'2026-04-02T09:15:00.000Z',calendarLink:'https://calendar.google.com'},
+    {id:'demo2',candidate:'Sarah Ahmed',slot:'Tuesday 08 April at 10:00 AM - 10:30 UK time',role:'Nursing',status:'confirmed',createdAt:'2026-04-02T10:30:00.000Z',calendarLink:''},
+    {id:'demo3',candidate:'Mohammed Khan',slot:'Wednesday 09 April at 02:00 PM - 02:30 UK time',role:'Nursing',status:'confirmed',createdAt:'2026-04-02T11:00:00.000Z',calendarLink:''},
+    {id:'demo4',candidate:'Emma Thompson',slot:'Thursday 10 April at 11:00 AM - 11:30 UK time',role:'Nursing',status:'confirmed',createdAt:'2026-04-02T14:00:00.000Z',calendarLink:''},
+    {id:'demo5',candidate:'David Okafor',slot:'Friday 11 April at 03:00 PM - 03:30 UK time',role:'Nursing',status:'confirmed',createdAt:'2026-04-03T09:00:00.000Z',calendarLink:''},
+  ];
+  demos.forEach(function(d){ if (!bookings.find(function(b){ return b.id === d.id; })) bookings.push(d); });
+  localStorage.setItem('mp_bookings', JSON.stringify(bookings));
+  document.getElementById('sBook').textContent = bookings.filter(function(b){ return b.status === 'confirmed'; }).length;
+  renderBookingsTable();
+  renderCalendar();
+  showToast('Demo data loaded!');
+}
+
+/* ═══════════════════════════════════
+   CHECKLIST — 8 screening questions
+═══════════════════════════════════ */
+var CHECKLIST = [
+  {lbl:'Years of UK healthcare experience', hint:'Q1 asked & answered'},
+  {lbl:'NMC registration valid',            hint:'Q2 asked & answered'},
+  {lbl:'Right to work in UK',               hint:'Q3 asked & answered'},
+  {lbl:'Enhanced DBS check status',         hint:'Q4 asked & answered'},
+  {lbl:'Flexible shift availability',       hint:'Q5 asked & answered'},
+  {lbl:'UK work locations',                 hint:'Q6 asked & answered'},
+  {lbl:'Mandatory training certs',          hint:'Q7 asked & answered'},
+  {lbl:'Available start date',              hint:'Q8 asked & answered'},
+];
+
+function buildChecklist() {
+  var b = document.getElementById('pdBody');
+  b.innerHTML = '';
+  checkState = Array(CHECKLIST.length).fill(false);
+  CHECKLIST.forEach(function(item, i) {
+    var el = document.createElement('div');
+    el.className = 'chk';
+    el.id = 'chk' + i;
+    el.onclick = function(){ toggleChk(i); };
+    el.innerHTML =
+      '<div class="chk-box" id="chkbox' + i + '"></div>' +
+      '<div class="chk-info">' +
+        '<div class="chk-num">' + (i+1) + '/' + CHECKLIST.length + '</div>' +
+        '<div class="chk-lbl">' + item.lbl + '</div>' +
+        '<div style="font-size:9px;color:var(--muted);margin-top:1px">' + item.hint + '</div>' +
+      '</div>';
+    b.appendChild(el);
+  });
+  updateProgress();
+}
+
+function toggleChk(i) {
+  checkState[i] = !checkState[i];
+  var el = document.getElementById('chk' + i);
+  var bx = document.getElementById('chkbox' + i);
+  el.classList.toggle('done', checkState[i]);
+  bx.textContent = checkState[i] ? '✓' : '';
+  updateProgress();
+}
+
+function autoChk(i) {
+  if (checkState[i]) return;
+  checkState[i] = true;
+  var el = document.getElementById('chk' + i);
+  var bx = document.getElementById('chkbox' + i);
+  if (el) { el.classList.add('done'); bx.textContent = '✓'; }
+  updateProgress();
+}
+
+function resetChecklist() {
+  checkState = Array(CHECKLIST.length).fill(false);
+  buildChecklist();
+}
+
+function updateProgress() {
+  var done = checkState.filter(Boolean).length;
+  var tot = CHECKLIST.length;
+  var pct = Math.round(done / tot * 100);
+  document.getElementById('ptCnt').textContent = done + '/' + tot;
+  document.getElementById('pdCount').textContent = done + ' / ' + tot;
+  document.getElementById('ptFill').style.width = pct + '%';
+}
+
+function toggleProgress() {
+  progressOpen = !progressOpen;
+  document.getElementById('progressDrop').classList.toggle('show', progressOpen);
+  document.getElementById('progressTrigger').classList.toggle('open', progressOpen);
+}
+
+document.addEventListener('click', function(e) {
+  var w = document.getElementById('progressWidget');
+  if (w && !w.contains(e.target) && progressOpen) {
+    progressOpen = false;
+    document.getElementById('progressDrop').classList.remove('show');
+    document.getElementById('progressTrigger').classList.remove('open');
+  }
+});
+
+/* ═══════════════════════════════════
+   TAB SWITCHING
+═══════════════════════════════════ */
+function switchTab(id, el) {
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
+  document.querySelectorAll('.tab-pane').forEach(function(p){ p.classList.remove('active'); });
+  el.classList.add('active');
+  document.getElementById('pane-' + id).classList.add('active');
+  if (id === 'recordings') renderRecGrid();
+  if (id === 'bookings') { renderBookingsTable(); renderCalendar(); }
+  if (id === 'prompt') refreshPromptTextarea();
+}
+
+/* ═══════════════════════════════════
+   BOOKING SLOTS
+═══════════════════════════════════ */
+function generateSlots() {
+  var dur = parseInt(document.getElementById('bcDuration') ? document.getElementById('bcDuration').value : 30) || 30;
+  var slots = [], d = new Date();
+  d.setDate(d.getDate() + 1);
+  while (slots.length < 5) {
+    var day = d.getDay();
+    if (day > 0 && day < 6) {
+      [9,10,11,14,15].forEach(function(h) {
+        if (slots.length >= 5) return;
+        var eh = h + Math.floor(dur / 60);
+        var em = String(dur % 60).padStart(2,'0');
+        var ds = d.toLocaleDateString('en-GB', {weekday:'long',day:'numeric',month:'long'});
+        var dt = new Date(d);
+        dt.setHours(h, 0, 0, 0);
+        slots.push({
+          label: ds + ' at ' + String(h).padStart(2,'0') + ':00 – ' + eh + ':' + em + ' UK time',
+          dt: dt.toISOString()
+        });
+      });
+    }
+    d.setDate(d.getDate() + 1);
+  }
+  return slots;
+}
+
+function refreshBookingSlots() {
+  var list = document.getElementById('slotsList');
+  generatedSlots = generateSlots();
+  list.innerHTML = '';
+  generatedSlots.forEach(function(s) {
+    var el = document.createElement('div');
+    el.className = 'slot-item';
+    var booked = bookings.find(function(b){
+      return b.slot && (b.slot.includes(s.label.split(' at ')[0]) || s.label.includes(b.slot.split(' at ')[0]));
+    });
+    if (booked) {
+      el.classList.add('booked');
+      el.innerHTML = '<div><div style="font-size:10px">' + esc(s.label) + '</div>' +
+        '<div class="slot-candidate">📌 ' + esc(booked.candidate) + '</div></div>' +
+        '<span class="slot-booked-label">✓ Booked</span>';
+    } else {
+      el.innerHTML = '<span style="font-size:10px">' + esc(s.label) + '</span>' +
+        '<span class="slot-avail">✓ Free</span>';
+    }
+    list.appendChild(el);
+  });
+}
+
+/* ═══════════════════════════════════
+   CALENDAR
+═══════════════════════════════════ */
+function getWeekDays(offset) {
+  var now = new Date();
+  var dow = now.getDay();
+  var monday = new Date(now);
+  monday.setDate(now.getDate() - (dow === 0 ? 6 : dow - 1) + (offset * 7));
+  var days = [];
+  for (var i = 0; i < 5; i++) {
+    var d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    days.push(d);
+  }
+  return days;
+}
+
+function renderCalendar() {
+  var grid = document.getElementById('calGrid');
+  if (!grid) return;
+  var days = getWeekDays(calWeekOffset);
+  var wStart = days[0].toLocaleDateString('en-GB', {day:'numeric',month:'short'});
+  var wEnd = days[4].toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric'});
+  document.getElementById('calWeekLabel').textContent = wStart + ' – ' + wEnd;
+  var dur = parseInt(document.getElementById('bcDuration') ? document.getElementById('bcDuration').value : 30) || 30;
+  grid.innerHTML = '';
+  days.forEach(function(day) {
+    var dayEl = document.createElement('div');
+    dayEl.className = 'cal-day';
+    dayEl.innerHTML =
+      '<div class="cal-day-header">' +
+        '<div>' + day.toLocaleDateString('en-GB',{weekday:'short'}) + '</div>' +
+        '<div class="cal-day-date">' + day.toLocaleDateString('en-GB',{day:'numeric',month:'short'}) + '</div>' +
+      '</div><div class="cal-slots"></div>';
+    grid.appendChild(dayEl);
+    var sc = dayEl.querySelector('.cal-slots');
+    [9,10,11,14,15].forEach(function(h) {
+      var eh = h + Math.floor(dur / 60);
+      var em = String(dur % 60).padStart(2,'0');
+      var tl = String(h).padStart(2,'0') + ':00–' + eh + ':' + em;
+      var dayName = day.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+      var slotLabel = dayName + ' at ' + String(h).padStart(2,'0') + ':00';
+      var booked = bookings.find(function(b){
+        return b.slot && (
+          b.slot.toLowerCase().includes(slotLabel.toLowerCase()) ||
+          (b.slot.toLowerCase().includes(day.toLocaleDateString('en-GB',{weekday:'long'}).toLowerCase()) && b.slot.includes(h + ':00'))
+        );
+      });
+      var slotEl = document.createElement('div');
+      slotEl.className = 'cal-slot ' + (booked ? 'booked' : 'available');
+      slotEl.innerHTML =
+        '<div class="cal-slot-time">' + tl + '</div>' +
+        (booked ?
+          '<div class="cal-slot-name">📌 ' + esc(booked.candidate) + '</div>' +
+          (booked.calendarLink ? '<a class="cal-link" href="' + booked.calendarLink + '" target="_blank">↗ View</a>' : '') : '');
+      sc.appendChild(slotEl);
+    });
+  });
+}
+
+function prevWeek(){ calWeekOffset--; renderCalendar(); }
+function nextWeek(){ calWeekOffset++; renderCalendar(); }
+function todayWeek(){ calWeekOffset = 0; renderCalendar(); }
+function openGoogleCalendar() {
+  var calId = (document.getElementById('bcCalId') ? document.getElementById('bcCalId').value : '') || 'primary';
+  var url = calId === 'primary' ? 'https://calendar.google.com/calendar/r'
+    : 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(calId);
+  window.open(url, '_blank');
+}
+
+/* ═══════════════════════════════════
+   PROMPT SYNC
+═══════════════════════════════════ */
+var localPrompts = {
+  screening: localStorage.getItem('mp_prompt_screening') || '',
+  booking:   localStorage.getItem('mp_prompt_booking') || '',
+  custom:    localStorage.getItem('mp_prompt_custom') || ''
+};
+
+function loadPromptsFromServer() {
+  var url = document.getElementById('syncUrl') ? document.getElementById('syncUrl').value : 'http://localhost:8765';
+  PROMPT_SYNC_URL = url;
+  setSyncStatus('Connecting...', 'syncing');
+  fetch(url + '/get-prompts', {signal: AbortSignal.timeout(3000)})
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      ['screening','booking','custom'].forEach(function(k){
+        if (data[k]) localPrompts[k] = data[k];
+        else if (data.defaults && data.defaults[k] && !localPrompts[k]) {
+          // Don't overwrite — just use as fallback
+        }
+      });
+      setSyncStatus('Connected ✓', 'synced');
+      refreshPromptTextarea();
+    })
+    .catch(function(){
+      setSyncStatus('Backend offline — using local prompts', 'error');
+      refreshPromptTextarea();
+    });
+}
+
+function testSyncConnection() {
+  var url = document.getElementById('syncUrl').value;
+  PROMPT_SYNC_URL = url;
+  setSyncStatus('Testing...', 'syncing');
+  fetch(url + '/health', {signal: AbortSignal.timeout(3000)})
+    .then(function(r){ return r.json(); })
+    .then(function(d){ setSyncStatus('Connected ✓ — Agent: ' + (d.agent_type || '?'), 'synced'); })
+    .catch(function(){ setSyncStatus('Cannot reach backend. Is agent_fixed.py running?', 'error'); });
+}
+
+function setSyncStatus(msg, state) {
+  var el = document.getElementById('syncStatus');
+  var si = document.getElementById('syncIndicator');
+  el.textContent = msg;
+  el.className = 'status-ln' + (state === 'synced' ? ' ok' : state === 'error' ? ' err' : '');
+  if (si) {
+    si.textContent = state === 'synced' ? '● Synced' : state === 'syncing' ? '● Syncing...' : '● Offline';
+    si.className = 'sync-indicator ' + (state || '');
+  }
+}
+
+function refreshPromptTextarea() {
+  var key = currentAgent || 'screening';
+  var ta = document.getElementById('promptTextarea');
+  var val = localPrompts[key] || DEFAULT_PROMPTS[key] || '';
+  ta.value = val;
+  var ps = document.getElementById('promptStatus');
+  var isCustom = !!localPrompts[key];
+  ps.textContent = isCustom ? 'Custom Override' : 'Hardcoded Default';
+  ps.className = 'prompt-status ' + (isCustom ? 'custom' : 'default');
+}
+
+function savePrompt() {
+  var key = currentAgent || 'screening';
+  var val = document.getElementById('promptTextarea').value.trim();
+  localPrompts[key] = val;
+  localStorage.setItem('mp_prompt_' + key, val);
+  var ps = document.getElementById('promptStatus');
+  ps.textContent = val ? 'Custom Override' : 'Hardcoded Default';
+  ps.className = 'prompt-status ' + (val ? 'custom' : 'default');
+  var url = PROMPT_SYNC_URL || 'http://localhost:8765';
+  setSyncStatus('Syncing...', 'syncing');
+  fetch(url + '/update-prompt', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({agent_type:key, prompt:val}),
+    signal: AbortSignal.timeout(4000)
+  })
+    .then(function(r){ return r.json(); })
+    .then(function(){ setSyncStatus('Synced to backend ✓', 'synced'); showToast('Prompt saved & synced!'); })
+    .catch(function(){ setSyncStatus('Saved locally — backend offline', 'error'); showToast('Saved locally (backend offline)'); });
+}
+
+function resetPromptToDefault() {
+  var key = currentAgent || 'screening';
+  localPrompts[key] = '';
+  localStorage.removeItem('mp_prompt_' + key);
+  document.getElementById('promptTextarea').value = DEFAULT_PROMPTS[key] || '';
+  document.getElementById('promptStatus').textContent = 'Hardcoded Default';
+  document.getElementById('promptStatus').className = 'prompt-status default';
+  var url = PROMPT_SYNC_URL || 'http://localhost:8765';
+  fetch(url + '/update-prompt', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({agent_type:key, prompt:''}),
+    signal: AbortSignal.timeout(3000)
+  }).catch(function(){});
+  showToast('Reset to hardcoded default');
+}
+
+function copyPrompt() {
+  navigator.clipboard.writeText(document.getElementById('promptTextarea').value)
+    .then(function(){ showToast('Copied!'); });
+}
+
+/* ═══════════════════════════════════
+   BOOKINGS
+═══════════════════════════════════ */
+function addBooking(candidate, slot, role, calendarLink) {
+  calendarLink = calendarLink || '';
+  var b = {
+    id: 'b' + Date.now(),
+    candidate: candidate,
+    slot: slot,
+    role: role,
+    status: 'confirmed',
+    calendarLink: calendarLink,
+    createdAt: new Date().toISOString()
+  };
+  bookings.push(b);
+  localStorage.setItem('mp_bookings', JSON.stringify(bookings));
+  document.getElementById('sBook').textContent =
+    bookings.filter(function(x){ return x.status === 'confirmed'; }).length;
+  renderBookingsTable();
+  renderCalendar();
+  refreshBookingSlots();
+}
+
+function renderBookingsTable() {
+  var tb = document.getElementById('bkBody');
+  if (!bookings.length) {
+    tb.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:20px">No bookings yet.</td></tr>';
+    return;
+  }
+  tb.innerHTML = '';
+  bookings.slice().reverse().forEach(function(b) {
+    var tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td><strong>' + esc(b.candidate||'—') + '</strong></td>' +
+      '<td style="font-size:10px">' + esc(b.slot||'—') + '</td>' +
+      '<td>' + esc(b.role||'—') + '</td>' +
+      '<td>' + new Date(b.createdAt).toLocaleString() + '</td>' +
+      '<td>' + (b.calendarLink ?
+        '<a class="bk-cal-link" href="'+b.calendarLink+'" target="_blank">↗ View</a>' :
+        '<span style="color:var(--muted)">—</span>') + '</td>' +
+      '<td><span class="bk-status confirmed">✓ Confirmed</span></td>';
+    tb.appendChild(tr);
+  });
+}
+
+function exportBookings() {
+  var rows = [['Candidate','Slot','Role','Date','Calendar Link','Status']].concat(
+    bookings.map(function(b){ return [b.candidate,b.slot,b.role,b.createdAt,b.calendarLink||'',b.status]; })
+  );
+  dl(new Blob([
+    rows.map(function(r){
+      return r.map(function(v){ return '"'+(v||'').replace(/"/g,'""')+'"'; }).join(',');
+    }).join('\n')
+  ],{type:'text/csv'}), 'medpure-bookings.csv');
+}
+
+/* ═══════════════════════════════════
+   INDEXEDDB
+═══════════════════════════════════ */
+var DB = 'mp_db_v2', DBV = 1, STORE = 'calls';
+
+function openDB() {
+  return new Promise(function(res, rej) {
+    var req = indexedDB.open(DB, DBV);
+    req.onupgradeneeded = function(e) {
+      var db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE))
+        db.createObjectStore(STORE, {keyPath:'id'});
+    };
+    req.onsuccess = function(){ res(req.result); };
+    req.onerror = function(){ rej(req.error); };
+  });
+}
+function dbPut(r) {
+  return openDB().then(function(db){
+    return new Promise(function(res,rej){
+      var tx = db.transaction(STORE,'readwrite');
+      tx.objectStore(STORE).put(r);
+      tx.oncomplete = function(){ res(); };
+      tx.onerror = function(){ rej(); };
+    });
+  });
+}
+function dbGetAll() {
+  return openDB().then(function(db){
+    return new Promise(function(res,rej){
+      var req = db.transaction(STORE,'readonly').objectStore(STORE).getAll();
+      req.onsuccess = function(){
+        res((req.result||[]).sort(function(a,b){
+          return new Date(b.createdAt) - new Date(a.createdAt);
+        }));
+      };
+      req.onerror = function(){ rej(); };
+    });
+  });
+}
+function dbGet(id) {
+  return openDB().then(function(db){
+    return new Promise(function(res,rej){
+      var req = db.transaction(STORE,'readonly').objectStore(STORE).get(id);
+      req.onsuccess = function(){ res(req.result||null); };
+      req.onerror = function(){ rej(); };
+    });
+  });
+}
+function dbDel(id) {
+  return openDB().then(function(db){
+    return new Promise(function(res,rej){
+      var tx = db.transaction(STORE,'readwrite');
+      tx.objectStore(STORE).delete(id);
+      tx.oncomplete = function(){ res(); };
+      tx.onerror = function(){ rej(); };
+    });
+  });
+}
+
+/* ═══════════════════════════════════
+   RECORDING — separate tracks per agent type
+═══════════════════════════════════ */
+function getSupportedMime() {
+  var types = ['audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];
+  for (var i = 0; i < types.length; i++)
+    if (MediaRecorder.isTypeSupported(types[i])) return types[i];
+  return '';
+}
+function stopR(r, ch) {
+  return new Promise(function(res){
+    if (!r) { res(null); return; }
+    var m = r.mimeType || 'audio/webm';
+    r.onstop = function(){ res(ch.length ? new Blob(ch,{type:m}) : null); };
+    if (r.state !== 'inactive') r.stop();
+    else res(ch.length ? new Blob(ch,{type:m}) : null);
+  });
+}
+function ensureCtx() {
+  if (!sharedCtx || sharedCtx.state === 'closed')
+    sharedCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (sharedCtx.state === 'suspended') sharedCtx.resume().catch(function(){});
+  return sharedCtx;
+}
+function ensureMixed() {
+  var ctx = ensureCtx();
+  if (!mixedDest) mixedDest = ctx.createMediaStreamDestination();
+  return ctx;
+}
+function startMixedRec() {
+  if (mRec || !mixedDest || !mixedDest.stream.getAudioTracks().length) return;
+  var m = getSupportedMime();
+  mChunks = [];
+  mRec = new MediaRecorder(mixedDest.stream, m ? {mimeType:m} : {});
+  mRec.ondataavailable = function(e){ if(e.data&&e.data.size>0) mChunks.push(e.data); };
+  mRec.start(1000);
+}
+function startUserRec(track) {
+  if (!track || uRec || !track.mediaStreamTrack) return;
+  var ctx = ensureMixed(), m = getSupportedMime();
+  var s = new MediaStream([track.mediaStreamTrack]);
+  try { uSrc = ctx.createMediaStreamSource(s); uSrc.connect(mixedDest); } catch(e) {}
+  uChunks = [];
+  uRec = new MediaRecorder(s, m ? {mimeType:m} : {});
+  uRec.ondataavailable = function(e){ if(e.data&&e.data.size>0) uChunks.push(e.data); };
+  uRec.start(1000);
+  startMixedRec();
+}
+function startAgentRec(el) {
+  if (!el || aRec) return;
+  var cap = el.captureStream ? el.captureStream() : (el.mozCaptureStream ? el.mozCaptureStream() : null);
+  if (!cap) return;
+  var tracks = cap.getAudioTracks();
+  if (!tracks.length) {
+    cap.addEventListener('addtrack', function h(){ cap.removeEventListener('addtrack',h); startAgentRec(el); });
+    return;
+  }
+  var ctx = ensureMixed(), m = getSupportedMime(), s = new MediaStream([tracks[0]]);
+  try { aSrc = ctx.createMediaStreamSource(s); aSrc.connect(mixedDest); } catch(e) {}
+  aChunks = [];
+  aRec = new MediaRecorder(s, m ? {mimeType:m} : {});
+  aRec.ondataavailable = function(e){ if(e.data&&e.data.size>0) aChunks.push(e.data); };
+  aRec.start(1000);
+  startMixedRec();
+}
+function resetRec() {
+  mRec = null; uRec = null; aRec = null;
+  mChunks = []; uChunks = []; aChunks = [];
+  if (uSrc) { try{ uSrc.disconnect(); }catch(e){} uSrc = null; }
+  if (aSrc) { try{ aSrc.disconnect(); }catch(e){} aSrc = null; }
+  if (mixedDest) { try{ mixedDest.disconnect(); }catch(e){} mixedDest = null; }
+}
+function persistRec() {
+  if (!recMeta) return Promise.resolve();
+  return Promise.all([stopR(uRec,uChunks), stopR(aRec,aChunks), stopR(mRec,mChunks)])
+    .then(function(results){
+      return dbPut({
+        id:         recMeta.id,
+        title:      recMeta.title,
+        agentType:  recMeta.agentType,  // ← THIS is how we filter per agent
+        createdAt:  recMeta.createdAt,
+        endedAt:    new Date().toISOString(),
+        duration:   lastDur || '00:00',
+        transcript: txData.slice(),
+        userBlob:   results[0],
+        agentBlob:  results[1],
+        mixedBlob:  results[2]
+      });
+    })
+    .then(function(){ return renderRecGrid(); })
+    .then(function(){ resetRec(); recMeta = null; });
+}
+
+/* Only show recordings for the CURRENT agent type */
+function renderRecGrid() {
+  return dbGetAll().then(function(rows){
+    var grid = document.getElementById('recGrid');
+    if (!grid) return;
+    // STRICT FILTER: only show recordings matching current agent type
+    var filtered = rows.filter(function(r){
+      return r.agentType === currentAgent;
+    });
+    var filterEl = document.getElementById('recAgentFilter');
+    if (filterEl) {
+      filterEl.textContent = 'Showing: ' + (currentAgent || 'all') + ' agent recordings (' + filtered.length + ' total)';
+    }
+    if (!filtered.length) {
+      grid.innerHTML = '<div style="color:var(--muted);font-size:11px;font-family:var(--mono)">No recordings for this agent yet. Start a call to record.</div>';
+      return;
+    }
+    grid.innerHTML = '';
+    filtered.forEach(function(row){
+      var card = document.createElement('div');
+      card.className = 'rec-card';
+      var mU = row.mixedBlob ? URL.createObjectURL(row.mixedBlob) : null;
+      var aU = row.agentBlob ? URL.createObjectURL(row.agentBlob) : null;
+      var uU = row.userBlob  ? URL.createObjectURL(row.userBlob)  : null;
+      var at = row.agentType || 'screening';
+      card.innerHTML =
+        '<div class="rec-card-hd">' +
+          '<div>' +
+            '<div class="rec-card-name">' + esc(row.title||'Call Recording') + '</div>' +
+            '<div class="rec-card-meta">' + new Date(row.createdAt).toLocaleString() + ' · ' + (row.duration||'00:00') + '</div>' +
+          '</div>' +
+          '<span class="rec-type-badge ' + at + '">' + at.toUpperCase() + '</span>' +
+        '</div>' +
+        (mU ? '<audio class="rec-audio" controls src="'+mU+'"></audio>' : '') +
+        '<div class="rec-btns">' +
+          (mU ? '<button class="rec-btn" onclick="dlRec(\''+row.id+'\',\'mixed\')">↓ Mixed</button>' : '') +
+          (aU ? '<button class="rec-btn" onclick="dlRec(\''+row.id+'\',\'agent\')">↓ Agent</button>' : '') +
+          (uU ? '<button class="rec-btn" onclick="dlRec(\''+row.id+'\',\'user\')">↓ User</button>' : '') +
+          '<button class="rec-btn" onclick="dlTx(\''+row.id+'\')">📄 Transcript</button>' +
+          '<button class="rec-btn" onclick="delRecUI(\''+row.id+'\')">✕ Delete</button>' +
+        '</div>';
+      grid.appendChild(card);
+    });
+  });
+}
+
+function dlRec(id, type) {
+  dbGet(id).then(function(r){
+    if (!r) return;
+    var b = {mixed:r.mixedBlob,agent:r.agentBlob,user:r.userBlob}[type];
+    if (!b) { showToast('No ' + type + ' track for this recording.'); return; }
+    dl(b, type + '-' + id + '.webm');
+  });
+}
+function dlTx(id) {
+  dbGet(id).then(function(r){
+    if (!r) return;
+    dl(new Blob([
+      JSON.stringify({id:r.id,createdAt:r.createdAt,agentType:r.agentType,duration:r.duration,transcript:r.transcript||[]},null,2)
+    ],{type:'application/json'}), 'transcript-' + id + '.json');
+  });
+}
+function delRecUI(id) { dbDel(id).then(function(){ renderRecGrid(); }); }
+
+/* ═══════════════════════════════════
+   AUDIO
+═══════════════════════════════════ */
+function attachAudio(track) {
+  var old = document.getElementById('aud' + track.sid);
+  if (old) old.remove();
+  var a = document.createElement('audio');
+  a.id = 'aud' + track.sid;
+  a.autoplay = true;
+  a.setAttribute('playsinline', '');
+  track.attach(a);
+  document.getElementById('audioContainer').appendChild(a);
+  var p = a.play();
+  if (p !== undefined) {
+    p.then(function(){
+      document.getElementById('unlockNote').style.display = 'none';
+      startVol(a);
+      startAgentRec(a);
+    }).catch(function(){
+      document.getElementById('unlockNote').style.display = 'block';
+      pendingAudio.push(a);
+    });
+  } else {
+    startVol(a);
+    startAgentRec(a);
+  }
+}
+function detachAudio(track) {
+  var el = document.getElementById('aud' + track.sid);
+  if (el) { track.detach(el); el.remove(); }
+}
+function unlockAudio() {
+  ensureCtx();
+  pendingAudio.forEach(function(a){
+    a.play().then(function(){ startVol(a); startAgentRec(a); }).catch(function(){});
+  });
+  pendingAudio = [];
+  document.getElementById('unlockNote').style.display = 'none';
+}
+function startVol(audioEl) {
+  document.getElementById('volWrap').style.display = 'block';
+  try {
+    var ctx = ensureCtx();
+    var cap = audioEl.captureStream ? audioEl.captureStream() : (audioEl.mozCaptureStream ? audioEl.mozCaptureStream() : null);
+    if (!cap) return;
+    var src = ctx.createMediaStreamSource(new MediaStream(cap.getAudioTracks()));
+    var an = ctx.createAnalyser();
+    an.fftSize = 256;
+    src.connect(an);
+    var buf = new Uint8Array(an.frequencyBinCount);
+    (function tick(){
+      an.getByteFrequencyData(buf);
+      var avg = buf.reduce(function(a,b){ return a+b; }, 0) / buf.length;
+      document.getElementById('volFill').style.width = Math.min(100, avg * 2) + '%';
+      volumeFrame = requestAnimationFrame(tick);
+    })();
+  } catch(e) {}
+}
+function stopVol() {
+  if (volumeFrame) cancelAnimationFrame(volumeFrame);
+  volumeFrame = null;
+  document.getElementById('volWrap').style.display = 'none';
+  document.getElementById('volFill').style.width = '0%';
+}
+
+/* ═══════════════════════════════════
+   TOKEN GENERATOR
+═══════════════════════════════════ */
+function generateToken() {
+  var key    = document.getElementById('cfgKey').value.trim() || 'devkey';
+  var secret = document.getElementById('cfgSecret').value.trim() || 'supersecretkey12345678901234567890';
+  var base   = document.getElementById('cfgRoom').value.trim() || 'medpure-room';
+  var rname  = base.replace(/-\d{10,}$/, '') + '-' + Date.now();
+  document.getElementById('cfgRoom').value = rname;
+  var enc = new TextEncoder();
+  crypto.subtle.importKey('raw', enc.encode(secret), {name:'HMAC',hash:'SHA-256'}, false, ['sign'])
+    .then(function(kd){
+      var h = b64u(JSON.stringify({alg:'HS256',typ:'JWT'}));
+      var p = b64u(JSON.stringify({
+        iss: key,
+        sub: 'candidate-' + Date.now(),
+        name: 'Candidate',
+        exp: Math.floor(Date.now()/1000) + 7200,
+        nbf: Math.floor(Date.now()/1000) - 10,
+        video: {roomJoin:true, room:rname, canPublish:true, canSubscribe:true}
+      }));
+      return crypto.subtle.sign('HMAC', kd, enc.encode(h + '.' + p)).then(function(sig){
+        document.getElementById('tokenInput').value = h + '.' + p + '.' + b64u(sig, true);
+        setStatus('Token ready for: ' + rname, true);
+      });
+    })
+    .catch(function(e){ setStatus('Token failed: ' + e.message); });
+}
+function b64u(d, isBuf) {
+  var s = isBuf ? String.fromCharCode.apply(null, new Uint8Array(d)) : (typeof d === 'string' ? d : JSON.stringify(d));
+  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+}
+
+/* ═══════════════════════════════════
+   CALL MANAGEMENT
+═══════════════════════════════════ */
+function startCall() {
+  ensureCtx();
+  var token = document.getElementById('tokenInput').value.trim();
+  var url   = document.getElementById('cfgUrl').value.trim() || 'wss://agent.grantmanpower.com';
+  if (!token) { alert('Generate or paste a token first.'); return; }
+
+  if (room) { try{ room.disconnect(); }catch(e){} }
+  document.getElementById('audioContainer').innerHTML = '';
+  pendingAudio = [];
+  stopVol();
+  resetRec();
+  if (currentAgent === 'screening') resetChecklist();
+  document.getElementById('bookingBanner').className = 'booking-banner';
+  document.getElementById('bookingBanner').innerHTML = '';
+
+  var agentLabel = currentAgent === 'booking' ? 'Sarah — Booking' :
+                   currentAgent === 'custom'  ? 'Custom Agent' : 'Alex — Screening';
+  var recId = 'call' + Date.now();
+  recMeta = {
+    id:        recId,
+    title:     agentLabel + ' Call',
+    agentType: currentAgent || 'screening',  // ← stored for filtering
+    createdAt: new Date().toISOString()
+  };
+
+  room = new LivekitClient.Room({
+    adaptiveStream: true,
+    dynacast: true,
+    audioCaptureDefaults: {echoCancellation:true, noiseSuppression:true, autoGainControl:true}
+  });
+
+  room.on(LivekitClient.RoomEvent.TrackSubscribed, function(track){
+    if (track.kind === LivekitClient.Track.Kind.Audio) {
+      attachAudio(track);
+      setStatus('Agent audio connected.', true);
+    }
+  });
+  room.on(LivekitClient.RoomEvent.TrackUnsubscribed, function(t){
+    if (t.kind === LivekitClient.Track.Kind.Audio) detachAudio(t);
+  });
+  room.on(LivekitClient.RoomEvent.ParticipantConnected, function(p){
+    p.trackPublications.forEach(function(pub){
+      if (pub.track && pub.track.kind === LivekitClient.Track.Kind.Audio) attachAudio(pub.track);
+    });
+    if (p.isAgent || (p.identity && p.identity.toLowerCase().includes('agent'))) {
+      addSys('Agent connected.');
+      setStatus('Agent joined.', true);
+      setBadge(true);
+    }
+  });
+  room.on(LivekitClient.RoomEvent.DataReceived, function(data){
+    try {
+      var msg = JSON.parse(new TextDecoder().decode(data));
+      if (msg.type === 'transcript') {
+        var role = msg.role === 'agent' ? 'agent' : 'user';
+        addMsg(role, msg.text, msg.time || nowT());
+        if (role === 'agent' && currentAgent === 'screening') tickChecklist(msg.text);
+        if (role === 'agent' && currentAgent === 'booking')   detectBookingConfirm(msg.text);
+      }
+      if (msg.type === 'booking_confirmed')     handleBookingConfirmed(msg);
+      if (msg.type === 'calendar_event_created') handleCalendarCreated(msg);
+      if (msg.type === 'call_ended') {
+        setStatus('Call complete.', true);
+        setTimeout(endCall, 1500);
+      }
+    } catch(e) { console.warn(e); }
+  });
+  room.on(LivekitClient.RoomEvent.TranscriptionReceived, function(segs, p){
+    segs.forEach(function(seg){
+      if (!seg.final) return;
+      var role = (!p || p.isAgent) ? 'agent' : 'user';
+      addMsg(role, seg.text, nowT());
+      if (role === 'agent' && currentAgent === 'screening') tickChecklist(seg.text);
+      if (role === 'agent' && currentAgent === 'booking')   detectBookingConfirm(seg.text);
+    });
+  });
+  room.on(LivekitClient.RoomEvent.ActiveSpeakersChanged, function(speakers){
+    var ag = speakers.some(function(s){
+      return s.isAgent || (s.identity && s.identity.toLowerCase().includes('agent'));
+    });
+    document.getElementById('orb').classList.toggle('speaking', ag);
+    document.getElementById('orbOuter').classList.toggle('speaking', ag);
+    document.getElementById('sbars').classList.toggle('on', ag);
+  });
+  room.on(LivekitClient.RoomEvent.ParticipantDisconnected, function(p){
+    if (p.isAgent || (p.identity && p.identity.toLowerCase().includes('agent'))) addSys('Agent left.');
+  });
+  room.on(LivekitClient.RoomEvent.Disconnected, function(){ onCallEnded(true); });
+
+  room.connect(url, token)
+    .then(function(){
+      room.remoteParticipants.forEach(function(p){
+        p.trackPublications.forEach(function(pub){
+          if (pub.isSubscribed && pub.track && pub.track.kind === LivekitClient.Track.Kind.Audio)
+            attachAudio(pub.track);
+        });
+      });
+      return room.localParticipant.setMicrophoneEnabled(true);
+    })
+    .then(function(){
+      var lp = Array.from(room.localParticipant.trackPublications.values())
+        .find(function(pub){ return pub.track && pub.track.kind === LivekitClient.Track.Kind.Audio; });
+      if (lp && lp.track) startUserRec(lp.track);
+
+      totalCalls++;
+      document.getElementById('sTot').textContent = totalCalls;
+      document.getElementById('sAct').textContent = '1';
+      callStart = Date.now();
+      clearInterval(timerInt);
+      timerInt = setInterval(updateTimer, 1000);
+      document.getElementById('callBtn').classList.add('hidden');
+      document.getElementById('endBtn').classList.remove('hidden');
+      setBadge(true);
+      setStatus('Connected. Waiting for agent...', true);
+      clearTx();
+      addSys(agentLabel + ' call started.');
+      addHist(agentLabel + ' Call', 'live');
+    })
+    .catch(function(e){
+      setStatus('Connection failed: ' + e.message);
+      console.error(e);
+    });
+}
+
+function handleBookingConfirmed(msg) {
+  var banner = document.getElementById('bookingBanner');
+  banner.className = 'booking-banner show';
+  banner.innerHTML =
+    '✓ Interview Booking Confirmed!<br>' +
+    '<strong>' + esc(msg.slot_label||'Slot TBD') + '</strong><br>' +
+    '<span style="font-size:9px;opacity:.7">📌 ' + esc(msg.candidate_name||'—') + ' · ' + esc(msg.position||'Nursing') + '</span>';
+  addBooking(msg.candidate_name||'Candidate', msg.slot_label||'TBD', msg.position||'Nursing', '');
+  showToast('✓ Booking confirmed and logged!');
+  refreshBookingSlots();
+}
+
+function handleCalendarCreated(msg) {
+  if (msg.calendar_link) {
+    var last = bookings[bookings.length - 1];
+    if (last && !last.calendarLink) {
+      last.calendarLink = msg.calendar_link;
+      localStorage.setItem('mp_bookings', JSON.stringify(bookings));
+      renderBookingsTable();
+      renderCalendar();
+    }
+    showToast('📅 Calendar event created!');
+  }
+}
+
+function detectBookingConfirm(text) {
+  var l = text.toLowerCase();
+  var phrases = [
+    'booking confirmed', 'booking is confirmed', 'confirmed for',
+    'booked you in', 'interview is confirmed', 'interview booking confirmed'
+  ];
+  if (phrases.some(function(p){ return l.includes(p); })) {
+    var cName = 'Candidate';
+    for (var i = 0; i < txData.length; i++) {
+      if (txData[i].role === 'user') { cName = 'James'; break; }
+    }
+    handleBookingConfirmed({
+      candidate_name: cName,
+      slot_label: extractSlotFromText(text) || text.substring(0,80),
+      position: 'Nursing'
+    });
+  }
+}
+
+function extractSlotFromText(text) {
+  var m = text.match(/\b(monday|tuesday|wednesday|thursday|friday)[^.]{0,80}?\b(\d{1,2}(?::\d{2})?\s*(?:am|pm))\b/i);
+  return m ? m[0] : '';
+}
+
+function endCall() {
+  stopVol();
+  document.getElementById('audioContainer').innerHTML = '';
+  pendingAudio = [];
+  document.getElementById('unlockNote').style.display = 'none';
+  if (room) { try{ room.disconnect(); }catch(e){} room = null; }
+  onCallEnded(false);
+}
+
+function onCallEnded(fromDisconnect) {
+  clearInterval(timerInt);
+  stopVol();
+  if (callStart) {
+    var dur = Math.floor((Date.now() - callStart) / 1000);
+    lastDur = fmt(dur);
+    document.getElementById('sDur').textContent = lastDur;
+    callStart = null;
+    completedCalls++;
+    document.getElementById('sComp').textContent = completedCalls;
+  }
+  document.getElementById('sAct').textContent = '0';
+  document.getElementById('callBtn').classList.remove('hidden');
+  document.getElementById('endBtn').classList.add('hidden');
+  document.getElementById('tokenInput').value = '';
+  document.getElementById('orb').classList.remove('speaking');
+  document.getElementById('orbOuter').classList.remove('speaking');
+  document.getElementById('sbars').classList.remove('on');
+  setBadge(false);
+  if (!fromDisconnect) setStatus('Call ended. Generate a new token to start again.');
+  addSys('Call ended.');
+  updateHist('done');
+  persistRec();
+}
+
+function clearTx() { txData = []; document.getElementById('txBody').innerHTML = ''; }
+
+function addMsg(role, text, time) {
+  if (!text || !text.trim()) return;
+  var last = txData[txData.length - 1];
+  if (last && last.role === role && last.text === text) return;
+  txData.push({role:role, text:text, time:time});
+  var box = document.getElementById('txBody');
+  var w = document.createElement('div');
+  w.className = 'msg ' + role;
+  w.innerHTML =
+    '<div class="msg-lbl">' + (role === 'agent' ?
+      (currentAgent === 'booking' ? 'SARAH' : currentAgent === 'custom' ? 'AGENT' : 'ALEX') :
+      'YOU') +
+    '<span class="ts">' + time + '</span></div>' +
+    '<div class="bubble">' + esc(text) + '</div>';
+  box.appendChild(w);
+  box.scrollTop = box.scrollHeight;
+}
+
+function addSys(text) {
+  var box = document.getElementById('txBody');
+  var el = document.createElement('div');
+  el.className = 'sys';
+  el.textContent = text;
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+}
+
+/* ═══════════════════════════════════
+   CHECKLIST AUTO-TICK (screening only)
+   Patterns match the 8 screening questions
+═══════════════════════════════════ */
+var TICK_PATTERNS = [
+  ['years','experience','uk healthcare','how long'],
+  ['nmc','registration'],
+  ['right to work','eligible to work','visa'],
+  ['dbs','enhanced dbs'],
+  ['flexible','shifts','nights','weekends'],
+  ['locations','across the uk','available to work in','which'],
+  ['mandatory','manual handling','basic life support','infection control','training cert'],
+  ['available to start','start working','start date','when would you be'],
+];
+
+function tickChecklist(text) {
+  var l = text.toLowerCase();
+  var done = checkState.filter(Boolean).length;
+  TICK_PATTERNS.forEach(function(kws, i){
+    if (checkState[i]) return;
+    if (i > done + 1) return;
+    if (kws.some(function(k){ return l.includes(k); })) autoChk(i);
+  });
+}
+
+/* ═══════════════════════════════════
+   UTILS
+═══════════════════════════════════ */
+function nowT(){ return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function setStatus(msg, ok){ var el=document.getElementById('statusMsg'); el.textContent=msg; el.className=ok?'status-ln ok':'status-ln'; }
+function setBadge(active){ document.getElementById('livePill').className=active?'live-pill active':'live-pill'; document.getElementById('liveText').textContent=active?'Call Active':'Idle'; }
+function updateTimer(){ if(!callStart)return; document.getElementById('callTimer').textContent=fmt(Math.floor((Date.now()-callStart)/1000)); }
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+function dl(blob, name){ var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); }
+function exportJSON(){
+  dl(new Blob([JSON.stringify({agent:currentAgent,exported:new Date().toISOString(),transcript:txData},null,2)],{type:'application/json'}),
+    'transcript-' + Date.now() + '.json');
+}
+
+function addHist(name, status) {
+  var list = document.getElementById('histList');
+  var ph = list.querySelector('[style*="color"]');
+  if (ph) list.innerHTML = '';
+  var el = document.createElement('div');
+  el.className = 'hist-item';
+  el.id = 'h' + Date.now();
+  el.innerHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+      '<div class="hist-name">' + name + '</div>' +
+      '<span class="pill ' + status + '">' + (status === 'live' ? 'LIVE' : 'Done') + '</span>' +
+    '</div>' +
+    '<div class="hist-meta">' + new Date().toLocaleTimeString() + '</div>';
+  list.prepend(el);
+  curHistEl = el.id;
+}
+
+function updateHist(status) {
+  if (!curHistEl) return;
+  var el = document.getElementById(curHistEl);
+  if (!el) return;
+  var b = el.querySelector('.pill');
+  if (b) { b.className = 'pill done'; b.textContent = 'Done'; }
+  var m = el.querySelector('.hist-meta');
+  if (m && lastDur) m.textContent += ' · ' + lastDur;
+}
+
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function saveSettings(){
+  document.getElementById('cfgUrl').value    = document.getElementById('mUrl').value;
+  document.getElementById('cfgKey').value    = document.getElementById('mKey').value;
+  document.getElementById('cfgSecret').value = document.getElementById('mSecret').value;
+  document.getElementById('cfgRoom').value   = document.getElementById('mRoom').value;
+  closeModal('settingsModal');
+}
+
+function showToast(msg) {
+  var t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(function(){ t.style.opacity='0'; setTimeout(function(){ t.remove(); },400); }, 2600);
+}
+
+/* ═══════════════════════════════════
+   INIT
+═══════════════════════════════════ */
+window.addEventListener('load', function() {
+  buildChecklist();
+  renderBookingsTable();
+  if (document.getElementById('sBook'))
+    document.getElementById('sBook').textContent =
+      bookings.filter(function(b){ return b.status === 'confirmed'; }).length;
+});
+</script>
+</body>
+</html>
